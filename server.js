@@ -15,24 +15,53 @@ function send(res, code, body, type = "text/plain; charset=utf-8") {
   res.end(body);
 }
 
-async function speak(text, voice, rate, pitch) {
+// Если русский голос молчит, берём многоязычный того же пола
+const BACKUP = {
+  "ru-RU-DmitryNeural": "en-US-AndrewMultilingualNeural",
+  "ru-RU-SvetlanaNeural": "en-US-AvaMultilingualNeural",
+};
+
+async function attempt(text, voice, rate, pitch) {
   const tts = new MsEdgeTTS();
   let timer;
+  let fail;
+  const timeout = new Promise((_, reject) => {
+    fail = () => reject(new Error("таймаут"));
+    timer = setTimeout(fail, 15000);
+  });
   const work = (async () => {
     await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
     const { audioStream } = tts.toStream(escape(text), { rate: `${signed(rate)}%`, pitch: `${signed(pitch)}Hz` });
     const chunks = [];
-    for await (const chunk of audioStream) chunks.push(chunk);
+    for await (const chunk of audioStream) {
+      if (!chunks.length) {
+        clearTimeout(timer);
+        timer = setTimeout(fail, 90000);
+      }
+      chunks.push(chunk);
+    }
     if (!chunks.length) throw new Error("пустой ответ");
     return Buffer.concat(chunks);
   })();
-  const timeout = new Promise((_, reject) => (timer = setTimeout(() => reject(new Error("таймаут")), 90000)));
   try {
     return await Promise.race([work, timeout]);
   } finally {
     clearTimeout(timer);
     tts.close();
   }
+}
+
+async function speak(text, voice, rate, pitch) {
+  let last;
+  for (const name of [voice, voice, BACKUP[voice]].filter(Boolean)) {
+    try {
+      return { audio: await attempt(text, name, rate, pitch), backup: name !== voice };
+    } catch (error) {
+      last = error;
+      console.error("Голос", name, "не ответил:", error?.message ?? error);
+    }
+  }
+  throw last;
 }
 
 createServer(async (req, res) => {
@@ -58,7 +87,9 @@ createServer(async (req, res) => {
   if (busy >= 2) return send(res, 503, "сервер занят");
   busy++;
   try {
-    send(res, 200, await speak(text, voice, rate, pitch), "audio/mpeg");
+    const { audio, backup } = await speak(text, voice, rate, pitch);
+    if (backup) res.setHeader("X-Backup-Voice", "1");
+    send(res, 200, audio, "audio/mpeg");
   } catch (error) {
     console.error("Ошибка:", error?.message ?? error);
     send(res, 502, "сервис голосов не ответил");
