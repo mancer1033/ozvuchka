@@ -1,0 +1,39 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Озвучка MP3</title>
+<style>
+:root{color-scheme:light dark}
+body{max-width:620px;margin:auto;padding:24px 16px;font:17px/1.5 system-ui}
+textarea,select,input,button{width:100%;box-sizing:border-box;font:inherit;margin:6px 0 14px}
+textarea{height:200px;padding:12px}
+button,a{font-weight:700}
+button{padding:14px;border:0;border-radius:12px;background:#5b3df5;color:#fff;cursor:pointer}
+audio{width:100%}
+</style></head><body>
+<h1>Напиши, а я озвучу</h1>
+<textarea id="text" maxlength="3000" placeholder="Текст для озвучки"></textarea>
+<label>Голос<select id="voice"><option value="ru-RU-DmitryNeural">Дмитрий (мужской)</option><option value="ru-RU-SvetlanaNeural">Светлана (женский)</option><option value="en-US-AndrewMultilingualNeural">Эндрю (мужской, возможен акцент)</option><option value="en-US-BrianMultilingualNeural">Брайан (мужской, возможен акцент)</option><option value="fr-FR-RemyMultilingualNeural">Реми (мужской, возможен акцент)</option><option value="en-US-AvaMultilingualNeural">Ава (женский, возможен акцент)</option><option value="en-US-EmmaMultilingualNeural">Эмма (женский, возможен акцент)</option></select></label>
+<label>Скорость, %<input id="rate" type="range" min="-50" max="100" value="0"></label>
+<label>Высота голоса, Гц<input id="pitch" type="range" min="-50" max="50" value="0"></label>
+<button id="go">Озвучить</button>
+<p id="status" role="status"></p>
+<audio id="player" controls hidden></audio>
+<p><a id="save" download="ozvuchka.mp3" hidden>Скачать MP3</a></p>
+<script>
+const $=id=>document.getElementById(id);
+$('go').onclick=async()=>{
+  if(!$('text').value.trim()){$('status').textContent='Сначала напиши текст.';return}
+  $('go').disabled=true;$('status').textContent='Озвучиваю...';
+  $('player').hidden=$('save').hidden=true;
+  try{
+    const r=await fetch('/tts',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({text:$('text').value,voice:$('voice').value,rate:+$('rate').value,pitch:+$('pitch').value})});
+    if(!r.ok)throw new Error(await r.text());
+    const url=URL.createObjectURL(await r.blob());
+    $('player').src=$('save').href=url;
+    $('player').hidden=$('save').hidden=false;
+    $('status').textContent='Готово.';
+    $('player').play().catch(()=>{});
+  }catch(e){$('status').textContent='Не получилось: '+e.message+'. Попробуй ещё раз чуть позже.'}
+  $('go').disabled=false;
+};
+</script></body></html>

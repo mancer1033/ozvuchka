@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: ozvuchka
+    runtime: node
+    plan: free
+    buildCommand: pnpm install --frozen-lockfile && pnpm build
+    startCommand: pnpm start
