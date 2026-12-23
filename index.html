@@ -11,7 +11,7 @@ audio{width:100%}
 </style></head><body>
 <h1>Напиши, а я озвучу</h1>
 <textarea id="text" maxlength="3000" placeholder="Текст для озвучки"></textarea>
-<label>Голос<select id="voice"><option value="ru-RU-DmitryNeural">Дмитрий (мужской)</option><option value="ru-RU-SvetlanaNeural">Светлана (женский)</option><option value="en-US-AndrewMultilingualNeural">Эндрю (мужской, возможен акцент)</option><option value="en-US-BrianMultilingualNeural">Брайан (мужской, возможен акцент)</option><option value="fr-FR-RemyMultilingualNeural">Реми (мужской, возможен акцент)</option><option value="en-US-AvaMultilingualNeural">Ава (женский, возможен акцент)</option><option value="en-US-EmmaMultilingualNeural">Эмма (женский, возможен акцент)</option></select></label>
+<label>Голос<select id="voice"><option value="boris">Борис (похожая замена)</option><option value="ru-RU-DmitryNeural">Дмитрий (мужской)</option><option value="ru-RU-SvetlanaNeural">Светлана (женский)</option><option value="en-US-AndrewMultilingualNeural">Эндрю (мужской, возможен акцент)</option><option value="en-US-BrianMultilingualNeural">Брайан (мужской, возможен акцент)</option><option value="fr-FR-RemyMultilingualNeural">Реми (мужской, возможен акцент)</option><option value="en-US-AvaMultilingualNeural">Ава (женский, возможен акцент)</option><option value="en-US-EmmaMultilingualNeural">Эмма (женский, возможен акцент)</option></select></label>
 <label>Скорость, %<input id="rate" type="range" min="-50" max="100" value="0"></label>
 <label>Высота голоса, Гц<input id="pitch" type="range" min="-50" max="50" value="0"></label>
 <button id="go">Озвучить</button>
@@ -31,7 +31,7 @@ $('go').onclick=async()=>{
     const url=URL.createObjectURL(await r.blob());
     $('player').src=$('save').href=url;
     $('player').hidden=$('save').hidden=false;
-    $('status').textContent='Готово.';
+    $('status').textContent=r.headers.get('X-Backup-Voice')?'Этот голос сейчас не отвечает, озвучил запасным (возможен акцент).':'Готово.';
     $('player').play().catch(()=>{});
   }catch(e){$('status').textContent='Не получилось: '+e.message+'. Попробуй ещё раз чуть позже.'}
   $('go').disabled=false;
