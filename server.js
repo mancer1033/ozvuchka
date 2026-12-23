@@ -84,6 +84,11 @@ createServer(async (req, res) => {
   } catch {
     return send(res, 400, "неверный запрос");
   }
+  // «Борис»: замена на основе бесплатного голоса, не голос Сбера
+  if (voice === "boris") {
+    voice = "ru-RU-DmitryNeural";
+    pitch += 10;
+  }
   if (busy >= 2) return send(res, 503, "сервер занят");
   busy++;
   try {
